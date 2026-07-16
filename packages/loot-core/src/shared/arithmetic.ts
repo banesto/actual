@@ -121,8 +121,15 @@ function parseAdditive(state: ParserState): AstNode {
 const parseOperator = parseAdditive;
 
 function parse(expression: string): AstNode {
-  const state = { str: expression.replace(/\s/g, ''), index: 0 };
+  const state = { str: normalizeExpression(expression), index: 0 };
   return parseOperator(state);
+}
+
+function normalizeExpression(expression: string): string {
+  return expression
+    .replace(/\s/g, '')
+    .replace(/[+-]{2,}/g, operators => (operators.includes('-') ? '-' : '+'))
+    .replace(/[+-]+$/, '');
 }
 
 function evaluate(ast: AstNode): number {

@@ -50,6 +50,17 @@ describe('arithmetic', () => {
     expect(evalArithmetic('10 + 2 - 1')).toEqual(11);
   });
 
+  test('ignores trailing additive operators', () => {
+    expect(evalArithmetic('2+10.90+')).toBe(12.9);
+    expect(evalArithmetic('2+10.90-')).toBe(12.9);
+  });
+
+  test('normalizes repeated additive operators', () => {
+    expect(evalArithmetic('2++10.90')).toBe(12.9);
+    expect(evalArithmetic('2+-10.90')).toBe(-8.9);
+    expect(evalArithmetic('2--10.90')).toBe(-8.9);
+  });
+
   test('respects current number format', () => {
     expect(evalArithmetic('1,222.45')).toEqual(1222.45);
 
