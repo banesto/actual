@@ -104,6 +104,7 @@ type AllTransactionsProps = {
   transactions: TransactionEntity[];
   balances: Record<TransactionEntity['id'], IntegerAmount> | null;
   showBalances?: boolean | undefined;
+  showScheduledTransactions: boolean;
   filtered?: boolean | undefined;
   children: (
     transactions: TransactionEntity[],
@@ -116,16 +117,21 @@ function AllTransactions({
   transactions,
   balances,
   showBalances,
+  showScheduledTransactions,
   filtered,
   children,
 }: AllTransactionsProps) {
   const accountId = account?.id;
   const { dispatch: splitsExpandedDispatch } = useSplitsExpanded();
+  const shouldShowPreviewTransactions = showScheduledTransactions && !filtered;
   const { previewTransactions, isLoading: isPreviewTransactionsLoading } =
-    useAccountPreviewTransactions({ accountId });
+    useAccountPreviewTransactions({
+      accountId,
+      enabled: shouldShowPreviewTransactions,
+    });
 
   useEffect(() => {
-    if (!isPreviewTransactionsLoading) {
+    if (shouldShowPreviewTransactions && !isPreviewTransactionsLoading) {
       splitsExpandedDispatch({
         type: 'close-splits',
         ids: previewTransactions.filter(t => t.is_parent).map(t => t.id),
@@ -134,6 +140,7 @@ function AllTransactions({
   }, [
     isPreviewTransactionsLoading,
     previewTransactions,
+    shouldShowPreviewTransactions,
     splitsExpandedDispatch,
   ]);
 
@@ -165,21 +172,21 @@ function AllTransactions({
 
   const allTransactions = useMemo(() => {
     // Don't prepend scheduled transactions if we are filtering
-    if (!filtered && previewTransactions.length > 0) {
+    if (shouldShowPreviewTransactions && previewTransactions.length > 0) {
       return previewTransactions.concat(transactions);
     }
     return transactions;
-  }, [filtered, previewTransactions, transactions]);
+  }, [previewTransactions, shouldShowPreviewTransactions, transactions]);
 
   const allBalances = useMemo(() => {
     // Don't prepend scheduled transactions if we are filtering
-    if (!filtered && prependBalances && balances) {
+    if (shouldShowPreviewTransactions && prependBalances && balances) {
       return { ...prependBalances, ...balances };
     }
     return balances;
-  }, [filtered, prependBalances, balances]);
+  }, [balances, prependBalances, shouldShowPreviewTransactions]);
 
-  if (!previewTransactions?.length || filtered) {
+  if (!previewTransactions?.length || !shouldShowPreviewTransactions) {
     return children(transactions, balances);
   }
   return children(allTransactions, allBalances);
@@ -230,6 +237,8 @@ type AccountInternalProps = {
   matchedTransactions: Array<TransactionEntity['id']>;
   splitsExpandedDispatch: ReturnType<typeof useSplitsExpanded>['dispatch'];
   expandSplits?: boolean | undefined;
+  showScheduledTransactions: boolean;
+  setShowScheduledTransactions: (newValue: boolean) => void;
   savedFilters: TransactionFilterEntity[];
   onBatchEdit: ReturnType<typeof useTransactionBatchActions>['onBatchEdit'];
   onBatchDuplicate: ReturnType<
@@ -1740,6 +1749,7 @@ class AccountInternal extends PureComponent<
       hideFraction,
       accountsSyncing,
       showExtraBalances,
+      showScheduledTransactions,
       accountId,
       categoryId,
     } = this.props;
@@ -1794,6 +1804,7 @@ class AccountInternal extends PureComponent<
         transactions={transactions}
         balances={balances}
         showBalances={showBalances}
+        showScheduledTransactions={showScheduledTransactions}
         filtered={transactionsFiltered}
       >
         {(allTransactions, allBalances) => (
@@ -1830,6 +1841,7 @@ class AccountInternal extends PureComponent<
                 showExtraBalances={showExtraBalances ?? false}
                 showCleared={showCleared ?? false}
                 showReconciled={showReconciled ?? false}
+                showScheduledTransactions={showScheduledTransactions}
                 showEmptyMessage={showEmptyMessage ?? false}
                 balanceQuery={balanceQuery}
                 canCalculateBalance={this?.canCalculateBalance ?? undefined}
@@ -1846,6 +1858,11 @@ class AccountInternal extends PureComponent<
                 onMenuSelect={this.onMenuSelect}
                 onAddTransaction={this.onAddTransaction}
                 onToggleExtraBalances={this.onToggleExtraBalances}
+                onToggleScheduledTransactions={() =>
+                  this.props.setShowScheduledTransactions(
+                    !showScheduledTransactions,
+                  )
+                }
                 onSaveName={this.onSaveName}
                 saveNameError={this.state.nameError}
                 onReconcile={this.onReconcile}
@@ -2021,6 +2038,8 @@ export function Account() {
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const [hideFraction] = useSyncedPref('hideFraction');
   const [expandSplits] = useLocalPref('expand-splits');
+  const [showScheduledTransactions, setShowScheduledTransactions] =
+    useLocalPref('show-scheduled-transactions');
   const [showBalances, setShowBalances] = useSyncedPref(
     `show-balances-${params.id}`,
   );
@@ -2078,6 +2097,8 @@ export function Account() {
             dateFormat={dateFormat}
             hideFraction={String(hideFraction) === 'true'}
             expandSplits={expandSplits}
+            showScheduledTransactions={showScheduledTransactions !== false}
+            setShowScheduledTransactions={setShowScheduledTransactions}
             showBalances={String(showBalances) === 'true'}
             setShowBalances={showBalances =>
               setShowBalances(String(showBalances))
