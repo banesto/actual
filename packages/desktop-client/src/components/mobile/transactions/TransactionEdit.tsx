@@ -233,7 +233,7 @@ type FooterProps = {
   onAdd: () => void;
   onSave: () => void;
   onSplit: (id: TransactionEntity['id']) => void;
-  onAddSplit: (id: TransactionEntity['id']) => void;
+  onAddSplit: (id: TransactionEntity['id'], amount?: number) => void;
   onEmptySplitFound: (id: TransactionEntity['id']) => void;
   editingField?: string;
   onEditField: (
@@ -260,7 +260,7 @@ function Footer({
       onSplit(transaction.id);
     } else {
       if (!emptySplitTransaction) {
-        onAddSplit(transaction.id);
+        onAddSplit(transaction.id, transaction.error?.difference);
       } else {
         onEmptySplitFound?.(emptySplitTransaction.id);
       }
@@ -587,7 +587,7 @@ type TransactionEditInnerProps = {
   ) => void;
   onDelete: (id: TransactionEntity['id']) => void;
   onSplit: (id: TransactionEntity['id']) => void;
-  onAddSplit: (id: TransactionEntity['id']) => void;
+  onAddSplit: (id: TransactionEntity['id'], amount?: number) => void;
   shouldShowSaveLocation?: boolean;
   onSaveLocation?: () => void;
   onSelectNearestPayee?: () => void;
@@ -1915,8 +1915,8 @@ function TransactionEditUnconnected({
   );
 
   const onAddSplit = useCallback(
-    (id: TransactionEntity['id']) => {
-      const changes = addSplitTransaction(transactions, id);
+    (id: TransactionEntity['id'], amount?: number) => {
+      const changes = addSplitTransaction(transactions, id, amount);
       setTransactions(changes.data);
     },
     [transactions],
