@@ -587,7 +587,7 @@ describe('Transactions', () => {
     // await userEvent.type(input, '{Shift>}[Enter]{/Shift}');
   });
 
-  test('keybinding escape resets the value', async () => {
+  test('keybinding escape cancels editing', async () => {
     const { container } = renderTransactions();
 
     let input = await editField(container, 'notes', 2);
@@ -596,7 +596,10 @@ describe('Transactions', () => {
     await userEvent.type(input, 'yo new value');
     expect(input.value).toEqual('yo new value');
     await userEvent.type(input, '[Escape]');
-    expect(input.value).toEqual(oldValue);
+    expect(queryField(container, 'notes', 'input', 2)).toBeNull();
+    expect(queryField(container, 'notes', '', 2).textContent).toContain(
+      oldValue,
+    );
 
     input = await editField(container, 'category', 2);
     oldValue = input.value;
@@ -605,6 +608,8 @@ describe('Transactions', () => {
     expect(input.value).toEqual('Gener');
     await userEvent.type(input, '[Escape]');
     expect(input.value).toEqual(oldValue);
+    await userEvent.type(input, '[Escape]');
+    expect(queryField(container, 'category', 'input', 2)).toBeNull();
   });
 
   test('text fields save when moved away from', async () => {
@@ -895,6 +900,10 @@ describe('Transactions', () => {
 
     // The tooltip be closed
     expect(screen.queryByTestId('autocomplete')).toBeNull();
+    expectToBeEditingField(container, 'category', 2);
+
+    await userEvent.type(input, '[Escape]');
+    expect(queryField(container, 'category', 'input', 2)).toBeNull();
   });
 
   test('adding a new transaction works', async () => {
@@ -990,7 +999,6 @@ describe('Transactions', () => {
     await userEvent.type(input, '[Tab]');
     input = expectToBeEditingField(container, 'account', 0, true);
 
-    await userEvent.type(input, '[Escape]');
     await userEvent.type(input, '[Escape]');
     expect(
       container.querySelector('[data-testid="new-transaction"]'),

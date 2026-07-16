@@ -349,9 +349,8 @@ function InputValue({
   }
 
   function onKeyDown(e) {
-    // Only enter and tab to escape (which allows the user to move
-    // around)
-    if (e.key !== 'Enter' && e.key !== 'Tab') {
+    // Only enter, tab, and escape should bubble up to the table navigator.
+    if (e.key !== 'Enter' && e.key !== 'Tab' && e.key !== 'Escape') {
       e.stopPropagation();
     }
 
@@ -1394,6 +1393,13 @@ export function useTableNavigator<T extends TableItem>(
                   ? 'left'
                   : 'right',
             );
+            break;
+          case 'Escape':
+            if (editingId) {
+              e.preventDefault();
+              e.stopPropagation();
+              onEdit(null);
+            }
             break;
           default:
         }
