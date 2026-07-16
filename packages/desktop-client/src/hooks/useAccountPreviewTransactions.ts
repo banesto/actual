@@ -20,6 +20,7 @@ import { calculateRunningBalancesBottomUp } from './useTransactions';
 
 type UseAccountPreviewTransactionsProps = {
   accountId?: AccountEntity['id'] | undefined;
+  enabled?: boolean;
 };
 
 type UseAccountPreviewTransactionsResult = ReturnType<
@@ -33,6 +34,7 @@ type UseAccountPreviewTransactionsResult = ReturnType<
  */
 export function useAccountPreviewTransactions({
   accountId,
+  enabled = true,
 }: UseAccountPreviewTransactionsProps): UseAccountPreviewTransactionsResult {
   const { data: accounts = [] } = useAccounts();
   const accountsById = useMemo(() => groupById(accounts), [accounts]);
@@ -85,6 +87,7 @@ export function useAccountPreviewTransactions({
     isLoading,
     error,
   } = usePreviewTransactions({
+    enabled,
     filter: accountSchedulesFilter,
     options: {
       calculateRunningBalances: showBalances === 'true',
@@ -93,6 +96,15 @@ export function useAccountPreviewTransactions({
   });
 
   return useMemo(() => {
+    if (!enabled) {
+      return {
+        previewTransactions: [],
+        runningBalances: new Map(),
+        isLoading: false,
+        error,
+      };
+    }
+
     if (!accountId) {
       return {
         previewTransactions: allPreviewTransactions,
@@ -132,6 +144,7 @@ export function useAccountPreviewTransactions({
     allPreviewTransactions,
     accountBalanceValue,
     allRunningBalances,
+    enabled,
     getPayeeByTransferAccount,
     getTransferAccountByPayee,
     isLoading,
