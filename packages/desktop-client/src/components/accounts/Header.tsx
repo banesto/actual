@@ -13,6 +13,8 @@ import {
 import {
   SvgArrowsExpand3,
   SvgArrowsShrink3,
+  SvgCalendar,
+  SvgCalendar3,
   SvgDownloadThickBottom,
   SvgLockClosed,
   SvgPencil1,
@@ -71,6 +73,7 @@ type AccountHeaderProps = {
   showExtraBalances: boolean;
   showCleared: boolean;
   showReconciled: boolean;
+  showScheduledTransactions: boolean;
   showEmptyMessage: boolean;
   balanceQuery: ComponentProps<typeof ReconcilingMessage>['balanceQuery'];
   reconcileAmount?: number | null;
@@ -93,6 +96,7 @@ type AccountHeaderProps = {
   onToggleExtraBalances: ComponentProps<
     typeof Balances
   >['onToggleExtraBalances'];
+  onToggleScheduledTransactions: () => void;
   onSaveName: AccountNameFieldProps['onSaveName'];
   saveNameError: AccountNameFieldProps['saveNameError'];
   onSync: () => void;
@@ -146,6 +150,7 @@ export function AccountHeader({
   showExtraBalances,
   showCleared,
   showReconciled,
+  showScheduledTransactions,
   showEmptyMessage,
   balanceQuery,
   reconcileAmount,
@@ -162,6 +167,7 @@ export function AccountHeader({
   onDoneReconciling,
   onCreateReconciliationTransaction,
   onToggleExtraBalances,
+  onToggleScheduledTransactions,
   onSaveName,
   saveNameError,
   onSync,
@@ -489,6 +495,35 @@ export function AccountHeader({
                 <SvgArrowsShrink3 style={{ width: 14, height: 14 }} />
               ) : (
                 <SvgArrowsExpand3 style={{ width: 14, height: 14 }} />
+              )}
+            </View>
+          </Button>
+          <Button
+            variant="bare"
+            aria-label={
+              showScheduledTransactions
+                ? t('Hide scheduled transactions')
+                : t('Show scheduled transactions')
+            }
+            style={{
+              padding: 6,
+              color: showScheduledTransactions
+                ? theme.buttonNormalText
+                : theme.pageTextSubdued,
+            }}
+            onPress={onToggleScheduledTransactions}
+          >
+            <View
+              title={
+                showScheduledTransactions
+                  ? t('Hide scheduled transactions')
+                  : t('Show scheduled transactions')
+              }
+            >
+              {showScheduledTransactions ? (
+                <SvgCalendar3 style={{ width: 14, height: 14 }} />
+              ) : (
+                <SvgCalendar style={{ width: 14, height: 14 }} />
               )}
             </View>
           </Button>

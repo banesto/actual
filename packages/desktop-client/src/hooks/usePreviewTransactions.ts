@@ -15,6 +15,7 @@ import { useSyncedPref } from './useSyncedPref';
 import { calculateRunningBalancesBottomUp } from './useTransactions';
 
 type UsePreviewTransactionsProps = {
+  enabled?: boolean;
   filter?: (schedule: ScheduleEntity) => boolean;
   options?: {
     /**
@@ -37,6 +38,7 @@ type UsePreviewTransactionsResult = {
 };
 
 export function usePreviewTransactions({
+  enabled = true,
   filter,
   options,
 }: UsePreviewTransactionsProps = {}): UsePreviewTransactionsResult {
@@ -55,7 +57,7 @@ export function usePreviewTransactions({
   const [upcomingLength] = useSyncedPref('upcomingScheduledTransactionLength');
 
   const scheduleTransactions = useMemo(() => {
-    if (isSchedulesLoading) {
+    if (!enabled || isSchedulesLoading) {
       return [];
     }
 
@@ -65,7 +67,14 @@ export function usePreviewTransactions({
       upcomingLength,
       filter,
     );
-  }, [filter, isSchedulesLoading, schedules, statuses, upcomingLength]);
+  }, [
+    enabled,
+    filter,
+    isSchedulesLoading,
+    schedules,
+    statuses,
+    upcomingLength,
+  ]);
 
   useEffect(() => {
     let isUnmounted = false;
@@ -127,7 +136,7 @@ export function usePreviewTransactions({
   }, [scheduleTransactions, schedules, statuses, upcomingLength]);
 
   const runningBalances = useMemo(() => {
-    if (!options?.calculateRunningBalances) {
+    if (!enabled || !options?.calculateRunningBalances) {
       return new Map<TransactionEntity['id'], IntegerAmount>();
     }
 
@@ -140,6 +149,7 @@ export function usePreviewTransactions({
     );
   }, [
     previewTransactions,
+    enabled,
     options?.calculateRunningBalances,
     options?.startingBalance,
   ]);
@@ -148,7 +158,7 @@ export function usePreviewTransactions({
   return {
     previewTransactions,
     runningBalances,
-    isLoading: isLoading || isSchedulesLoading,
+    isLoading: enabled && (isLoading || isSchedulesLoading),
     ...(returnError && { error: returnError }),
   };
 }

@@ -86,6 +86,7 @@ export type MetadataPrefs = Partial<{
 export type LocalPrefs = Partial<{
   'ui.showClosedAccounts': boolean;
   'expand-splits': boolean;
+  'show-scheduled-transactions': boolean;
   'budget.collapsed': string[];
   'budget.summaryCollapsed': boolean;
   'budget.showHiddenCategories': boolean;
