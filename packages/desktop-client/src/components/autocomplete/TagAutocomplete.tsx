@@ -4,6 +4,7 @@ import type {
   FocusEventHandler,
   KeyboardEvent,
   KeyboardEventHandler,
+  RefObject,
 } from 'react';
 import { ListBox, ListBoxItem, Popover } from 'react-aria-components';
 import { Trans, useTranslation } from 'react-i18next';
@@ -24,19 +25,26 @@ export type TagAutocompleteProps = {
   inputValue: string;
   setInputValue: (v: string) => void;
   inputStyle?: CSSProperties;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  autoFocus?: boolean;
   onBlur?: FocusEventHandler;
   onKeyDown?: KeyboardEventHandler;
   onUpdate?: (value: string) => void;
+  placeholder?: string;
+  tabIndex?: number;
 };
 
 export function TagAutocomplete({
   inputValue,
-
   setInputValue,
+  autoFocus,
   onBlur,
   inputStyle,
+  inputRef: inputRefProp,
   onKeyDown,
   onUpdate,
+  placeholder,
+  tabIndex = -1,
 }: TagAutocompleteProps) {
   const { t } = useTranslation();
   const getTagCSS = useTagCSS({ ellipsis: true });
@@ -45,7 +53,8 @@ export function TagAutocomplete({
     (itemId: string) => autocompleteId + '|' + itemId,
     [autocompleteId],
   );
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const defaultInputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = inputRefProp ?? defaultInputRef;
 
   const [cursorPosition, setCursorPosition] = useCursorPosition(inputRef);
   const [startIdx, endIdx] = useCurrentWordRange(inputValue, cursorPosition);
@@ -160,14 +169,19 @@ export function TagAutocomplete({
         role="combobox"
         style={inputStyle}
         value={inputValue}
+        autoFocus={autoFocus}
+        placeholder={placeholder}
         onChange={e => {
           setIsOpen(true);
           setInputValue(e.currentTarget.value);
         }}
-        tabIndex={-1}
+        tabIndex={tabIndex}
         onKeyDown={handleKeyDown}
         onFocus={() => setIsOpen(true)}
-        onBlur={onBlur}
+        onBlur={event => {
+          setIsOpen(false);
+          onBlur?.(event);
+        }}
         onUpdate={onUpdate}
         autoComplete="off"
       />

@@ -14,6 +14,7 @@ import {
 } from '@actual-app/core/shared/util';
 import { format as formatDate, parse as parseDate, parseISO } from 'date-fns';
 
+import { TagAutocomplete } from '#components/autocomplete/TagAutocomplete';
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { SectionLabel } from '#components/forms';
 import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
@@ -97,6 +98,7 @@ export function EditFieldModal({
     find: '',
     replace: '',
   });
+  const [noteInput, setNoteInput] = useState('');
 
   switch (name) {
     case 'date': {
@@ -183,30 +185,39 @@ export function EditFieldModal({
               >
                 {t('Use Regular Expressions')}
               </LabeledCheckbox>
-              <Input
-                ref={noteInputRef}
+              <TagAutocomplete
+                inputRef={noteInputRef}
                 autoFocus
                 placeholder={t('Find')}
-                value={noteFindReplace.find}
-                onChange={({ currentTarget: { value } }) =>
+                inputValue={noteFindReplace.find}
+                setInputValue={value =>
                   setNoteFindReplace(current => ({ ...current, find: value }))
                 }
-                onEnter={() => {
-                  noteReplaceInputRef.current?.focus();
+                onKeyDown={event => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    noteReplaceInputRef.current?.focus();
+                  }
                 }}
-                style={inputStyle}
+                inputStyle={inputStyle}
+                tabIndex={0}
               />
-              <Input
-                ref={noteReplaceInputRef}
+              <TagAutocomplete
+                inputRef={noteReplaceInputRef}
                 placeholder={t('Replace')}
-                value={noteFindReplace.replace}
-                onChange={({ currentTarget: { value } }) =>
+                inputValue={noteFindReplace.replace}
+                setInputValue={value =>
                   setNoteFindReplace(current => ({
                     ...current,
                     replace: value,
                   }))
                 }
-                onEnter={() => {
+                onKeyDown={event => {
+                  if (event.key !== 'Enter') {
+                    return;
+                  }
+
+                  event.preventDefault();
                   if (noteFindReplace.find === '') {
                     alert(t('Find value required'));
                     return;
@@ -222,18 +233,27 @@ export function EditFieldModal({
                   onSelectNote(noteFindReplace, noteAmend);
                   close();
                 }}
-                style={inputStyle}
+                inputStyle={inputStyle}
+                tabIndex={0}
               />
             </View>
           ) : (
-            <Input
-              ref={noteInputRef}
+            <TagAutocomplete
+              inputRef={noteInputRef}
               autoFocus
-              onEnter={value => {
-                onSelectNote(value, noteAmend);
+              inputValue={noteInput}
+              setInputValue={setNoteInput}
+              onKeyDown={event => {
+                if (event.key !== 'Enter') {
+                  return;
+                }
+
+                event.preventDefault();
+                onSelectNote(noteInput, noteAmend);
                 close();
               }}
-              style={inputStyle}
+              inputStyle={inputStyle}
+              tabIndex={0}
             />
           )}
         </>
