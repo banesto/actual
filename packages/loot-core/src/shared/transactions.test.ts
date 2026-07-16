@@ -149,7 +149,7 @@ describe('Transactions', () => {
     ]);
   });
 
-  test('makeEmptySplitSubtransactions assigns distinct descending sort orders', () => {
+  test('makeEmptySplitSubtransactions creates one initial child', () => {
     const parent = makeTransaction({
       id: 't1',
       amount: 5000,
@@ -157,9 +157,9 @@ describe('Transactions', () => {
     });
     const children = makeEmptySplitSubtransactions(parent);
 
-    expect(children).toHaveLength(2);
+    expect(children).toHaveLength(1);
     expect(children.every(c => c.parent_id === 't1')).toBe(true);
-    expect(children.map(c => c.sort_order)).toEqual([-1, -2]);
+    expect(children.map(c => c.sort_order)).toEqual([-1]);
   });
 
   test('splitting respects explicit child sort orders', () => {
