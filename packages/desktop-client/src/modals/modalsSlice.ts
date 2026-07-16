@@ -86,6 +86,12 @@ export type Modal =
       };
     }
   | {
+      name: 'confirm-cancel-new-transaction';
+      options: {
+        onConfirm: () => void;
+      };
+    }
+  | {
       name: 'load-backup';
       options: {
         budgetId?: string;

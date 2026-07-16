@@ -2195,6 +2195,8 @@ function NewTransaction({
       data-testid="new-transaction"
       onKeyDown={e => {
         if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
           onClose();
         }
       }}
@@ -2374,6 +2376,7 @@ function TransactionTableInner({
   ...props
 }: TransactionTableInnerProps) {
   const containerRef = createRef<HTMLDivElement>();
+  const dispatch = useDispatch();
   const isAddingPrev = usePrevious(props.isAdding);
   const [scrollWidth, setScrollWidth] = useState(0);
 
@@ -2413,6 +2416,19 @@ function TransactionTableInner({
     },
     [onCloseAddTransactionProp, onNotesTagClickProp],
   );
+
+  const requestCloseNewTransaction = useCallback(() => {
+    dispatch(
+      pushModal({
+        modal: {
+          name: 'confirm-cancel-new-transaction',
+          options: {
+            onConfirm: onCloseAddTransactionProp,
+          },
+        },
+      }),
+    );
+  }, [dispatch, onCloseAddTransactionProp]);
 
   useEffect(() => {
     if (!isAddingPrev && props.isAdding) {
@@ -2622,7 +2638,7 @@ function TransactionTableInner({
               showCleared={props.showCleared}
               dateFormat={dateFormat}
               hideFraction={props.hideFraction}
-              onClose={props.onCloseAddTransaction}
+              onClose={requestCloseNewTransaction}
               onAdd={props.onAddTemporary}
               onAddAndClose={props.onAddAndCloseTemporary}
               onAddSplit={props.onAddSplit}
