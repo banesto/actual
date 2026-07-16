@@ -141,6 +141,7 @@ export function TagAutocomplete({
       e.stopPropagation();
       void handleSelect(highlightedId);
     } else if (e.key === 'Escape') {
+      e.stopPropagation();
       setIsOpen(false);
     }
 
