@@ -23,6 +23,7 @@ import { CategoryGroupAutocompleteModal } from './modals/CategoryGroupAutocomple
 import { CategoryGroupMenuModal } from './modals/CategoryGroupMenuModal';
 import { CategoryMenuModal } from './modals/CategoryMenuModal';
 import { CloseAccountModal } from './modals/CloseAccountModal';
+import { ConfirmCancelNewTransactionModal } from './modals/ConfirmCancelNewTransactionModal';
 import { ConfirmCategoryDeleteModal } from './modals/ConfirmCategoryDeleteModal';
 import { ConfirmDeleteModal } from './modals/ConfirmDeleteModal';
 import { ConfirmPayeesMergeModal } from './modals/ConfirmPayeesMergeModal';
@@ -147,6 +148,11 @@ export function Modals() {
 
         case 'confirm-payees-merge':
           return <ConfirmPayeesMergeModal key={key} {...modal.options} />;
+
+        case 'confirm-cancel-new-transaction':
+          return (
+            <ConfirmCancelNewTransactionModal key={key} {...modal.options} />
+          );
 
         case 'confirm-unlink-account':
           return <ConfirmUnlinkAccountModal key={key} {...modal.options} />;

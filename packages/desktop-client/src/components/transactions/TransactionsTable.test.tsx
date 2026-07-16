@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { MemoryRouter } from 'react-router';
 
 import {
   generateAccount,
@@ -28,6 +29,7 @@ import { format as formatDate, parse as parseDate } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 
 import { AuthProvider } from '#auth/AuthProvider';
+import { Modals } from '#components/Modals';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
 import { SelectedProviderWithItems } from '#hooks/useSelected';
 import { SplitsExpandedProvider } from '#hooks/useSplitsExpanded';
@@ -152,10 +154,15 @@ type LiveTransactionTableProps = {
   isAdding: boolean;
   onTransactionsChange?: (newTrans: TransactionEntity[]) => void;
   onCloseAddTransaction?: () => void;
+  renderModals?: boolean;
 };
 
 function LiveTransactionTable(props: LiveTransactionTableProps) {
-  const { transactions: transactionsProp, onTransactionsChange } = props;
+  const {
+    transactions: transactionsProp,
+    onTransactionsChange,
+    renderModals,
+  } = props;
 
   const [transactions, setTransactions] = useState(transactionsProp);
 
@@ -192,6 +199,25 @@ function LiveTransactionTable(props: LiveTransactionTableProps) {
   // across renders. Doing so tests that the transaction table
   // implementation properly uses the right latest state even if the
   // hook dependencies haven't changed
+  const transactionTable = (
+    <TransactionTable
+      {...props}
+      transactions={transactions}
+      loadMoreTransactions={vi.fn()}
+      // @ts-expect-error TODO: fix me
+      commonPayees={[]}
+      payees={payees}
+      addNotification={console.log}
+      onSave={onSave}
+      onSplit={onSplit}
+      onAdd={onAdd}
+      onAddSplit={onAddSplit}
+      onCreatePayee={onCreatePayee}
+      showSelection
+      allowSplitTransaction
+    />
+  );
+
   return (
     <TestProviders queryClient={queryClient}>
       <AuthProvider>
@@ -203,22 +229,14 @@ function LiveTransactionTable(props: LiveTransactionTableProps) {
               fetchAllIds={() => Promise.resolve(transactions.map(t => t.id))}
             >
               <SplitsExpandedProvider>
-                <TransactionTable
-                  {...props}
-                  transactions={transactions}
-                  loadMoreTransactions={vi.fn()}
-                  // @ts-expect-error TODO: fix me
-                  commonPayees={[]}
-                  payees={payees}
-                  addNotification={console.log}
-                  onSave={onSave}
-                  onSplit={onSplit}
-                  onAdd={onAdd}
-                  onAddSplit={onAddSplit}
-                  onCreatePayee={onCreatePayee}
-                  showSelection
-                  allowSplitTransaction
-                />
+                {renderModals ? (
+                  <MemoryRouter>
+                    {transactionTable}
+                    <Modals />
+                  </MemoryRouter>
+                ) : (
+                  transactionTable
+                )}
               </SplitsExpandedProvider>
             </SelectedProviderWithItems>
           </SchedulesProvider>
@@ -286,7 +304,10 @@ function prettyDate(date: string) {
   return formatDate(parseDate(date, 'yyyy-MM-dd', new Date()), 'MM/dd/yyyy');
 }
 
-function renderTransactions(extraProps?: Partial<LiveTransactionTableProps>) {
+function renderTransactions(
+  extraProps?: Partial<LiveTransactionTableProps>,
+  options: { renderModals?: boolean } = {},
+) {
   let transactions = generateTransactions(5, [6]);
   // Hardcoding the first value makes it easier for tests to do
   // various this
@@ -308,14 +329,23 @@ function renderTransactions(extraProps?: Partial<LiveTransactionTableProps>) {
   };
 
   const result = render(
-    <LiveTransactionTable {...defaultProps} {...extraProps} />,
+    <LiveTransactionTable
+      {...defaultProps}
+      {...extraProps}
+      renderModals={options.renderModals}
+    />,
   );
   return {
     ...result,
     getTransactions: () => transactions,
     updateProps: (props: Partial<LiveTransactionTableProps>) =>
       render(
-        <LiveTransactionTable {...defaultProps} {...extraProps} {...props} />,
+        <LiveTransactionTable
+          {...defaultProps}
+          {...extraProps}
+          {...props}
+          renderModals={options.renderModals}
+        />,
         { container: result.container },
       ),
   };
@@ -581,7 +611,7 @@ describe('Transactions', () => {
     // await userEvent.type(input, '{Shift>}[Enter]{/Shift}');
   });
 
-  test('keybinding escape resets the value', async () => {
+  test('keybinding escape cancels editing', async () => {
     const { container } = renderTransactions();
 
     let input = await editField(container, 'notes', 2);
@@ -590,7 +620,10 @@ describe('Transactions', () => {
     await userEvent.type(input, 'yo new value');
     expect(input.value).toEqual('yo new value');
     await userEvent.type(input, '[Escape]');
-    expect(input.value).toEqual(oldValue);
+    expect(queryField(container, 'notes', 'input', 2)).toBeNull();
+    expect(queryField(container, 'notes', '', 2).textContent).toContain(
+      oldValue,
+    );
 
     input = await editField(container, 'category', 2);
     oldValue = input.value;
@@ -599,6 +632,8 @@ describe('Transactions', () => {
     expect(input.value).toEqual('Gener');
     await userEvent.type(input, '[Escape]');
     expect(input.value).toEqual(oldValue);
+    await userEvent.type(input, '[Escape]');
+    expect(queryField(container, 'category', 'input', 2)).toBeNull();
   });
 
   test('text fields save when moved away from', async () => {
@@ -889,6 +924,10 @@ describe('Transactions', () => {
 
     // The tooltip be closed
     expect(screen.queryByTestId('autocomplete')).toBeNull();
+    expectToBeEditingField(container, 'category', 2);
+
+    await userEvent.type(input, '[Escape]');
+    expect(queryField(container, 'category', 'input', 2)).toBeNull();
   });
 
   test('adding a new transaction works', async () => {
@@ -971,31 +1010,52 @@ describe('Transactions', () => {
   });
 
   test('escape closes the new transaction rows', async () => {
-    const { container, updateProps } = renderTransactions({
-      onCloseAddTransaction: () => {
-        updateProps({ isAdding: false });
+    const { container, updateProps } = renderTransactions(
+      {
+        onCloseAddTransaction: () => {
+          updateProps({ isAdding: false });
+        },
       },
-    });
+      { renderModals: true },
+    );
     updateProps({ isAdding: true });
 
-    // While adding a transaction, pressing escape should close the
-    // new transaction form
+    // While adding a transaction, pressing escape should confirm before closing
+    // the new transaction form.
     let input = expectToBeEditingField(container, 'date', 0, true);
     await userEvent.type(input, '[Tab]');
     input = expectToBeEditingField(container, 'account', 0, true);
 
     await userEvent.type(input, '[Escape]');
+    expect(
+      container.querySelector('[data-testid="new-transaction"]'),
+    ).toBeTruthy();
+    expect(screen.getByText('Cancel new transaction?')).toBeTruthy();
+
+    await userEvent.click(screen.getByText('Keep editing'));
+    expect(
+      container.querySelector('[data-testid="new-transaction"]'),
+    ).toBeTruthy();
+
     await userEvent.type(input, '[Escape]');
+    await userEvent.click(screen.getByText('Cancel transaction'));
     expect(
       container.querySelector('[data-testid="new-transaction"]'),
     ).toBeNull();
 
-    // The cancel button should also close the new transaction form
+    // The cancel button should also confirm before closing the new transaction
+    // form.
     updateProps({ isAdding: true });
     const cancelButton = container.querySelectorAll(
       '[data-testid="new-transaction"] [data-testid="cancel-button"]',
     )[0];
     await userEvent.click(cancelButton);
+    expect(
+      container.querySelector('[data-testid="new-transaction"]'),
+    ).toBeTruthy();
+    expect(screen.getByText('Cancel new transaction?')).toBeTruthy();
+
+    await userEvent.click(screen.getByText('Cancel transaction'));
     expect(container.querySelector('[data-testid="new-transaction"]')).toBe(
       null,
     );
