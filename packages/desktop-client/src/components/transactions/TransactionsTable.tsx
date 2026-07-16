@@ -162,6 +162,11 @@ type TransactionHeaderProps = {
   field: string;
 };
 
+const transactionNotesColumnStyle = {
+  flex: 2,
+  flexBasis: 0,
+} satisfies CSSProperties;
+
 const TransactionHeader = memo(
   ({
     hasSelected,
@@ -266,6 +271,7 @@ const TransactionHeader = memo(
         <HeaderCell
           value={t('Notes')}
           width="flex"
+          style={transactionNotesColumnStyle}
           alignItems="flex"
           marginLeft={-5}
           id="notes"
@@ -437,6 +443,7 @@ type HeaderCellProps = {
   id: string;
   icon?: 'asc' | 'desc' | 'clickable';
   onClick?: () => void;
+  style?: CSSProperties;
 } & Pick<CSSProperties, 'width' | 'alignItems' | 'marginLeft' | 'marginRight'>;
 
 function HeaderCell({
@@ -448,6 +455,7 @@ function HeaderCell({
   marginRight,
   icon,
   onClick,
+  style: cellStyle,
 }: HeaderCellProps) {
   const style = {
     whiteSpace: 'nowrap' as CSSProperties['whiteSpace'],
@@ -468,6 +476,7 @@ function HeaderCell({
       style={{
         borderTopWidth: 0,
         borderBottomWidth: 0,
+        ...cellStyle,
       }}
       unexposedContent={({ value: cellValue }) =>
         onClick ? (
@@ -1582,6 +1591,7 @@ const Transaction = memo(function Transaction({
             onUpdate('notes', value?.trim());
           }}
           onExpose={name => !isPreview && onEdit(id, name)}
+          style={transactionNotesColumnStyle}
         />
 
         {(isPreview && !isChild) || isParent ? (
@@ -1958,6 +1968,7 @@ type NotesCellProps = {
   onUpdate: (value: string) => void;
   onClickTag: (tag: string) => void;
   onExpose: (name: string) => void;
+  style?: CSSProperties;
 };
 
 function NotesCell({
@@ -1968,6 +1979,7 @@ function NotesCell({
   onUpdate,
   onClickTag,
   onExpose,
+  style,
 }: NotesCellProps) {
   const cellRef = useRef<HTMLDivElement | null>(null);
   const [inputValue, setInputValue] = useState(note);
@@ -1990,6 +2002,7 @@ function NotesCell({
       innerRef={cellRef}
       width="flex"
       name="notes"
+      style={style}
       value={displayedNote}
       valueStyle={valueStyle}
       formatter={value =>
