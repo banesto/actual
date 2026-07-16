@@ -1798,7 +1798,6 @@ const Transaction = memo(function Transaction({
           }
           valueStyle={valueStyle}
           textAlign="right"
-          title={debit}
           onExpose={name => !isPreview && onEdit(id, name)}
           style={{
             ...(isParent && { fontStyle: 'italic' }),
@@ -1829,7 +1828,6 @@ const Transaction = memo(function Transaction({
           }
           valueStyle={valueStyle}
           textAlign="right"
-          title={credit}
           onExpose={name => !isPreview && onEdit(id, name)}
           style={{
             ...(isParent && { fontStyle: 'italic' }),

@@ -531,6 +531,12 @@ describe('Transactions', () => {
           integerToCurrency(transaction.amount),
         );
       }
+      expect(
+        queryField(container, 'debit', 'div', idx).getAttribute('title'),
+      ).toBeNull();
+      expect(
+        queryField(container, 'credit', 'div', idx).getAttribute('title'),
+      ).toBeNull();
     });
   });
 
