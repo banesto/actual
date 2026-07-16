@@ -61,10 +61,7 @@ export function makeChild<T extends GenericTransactionEntity>(
 export function makeEmptySplitSubtransactions(
   parent: TransactionEntity,
 ): TransactionEntity[] {
-  return [
-    makeChild(parent, { sort_order: -1 }),
-    makeChild(parent, { sort_order: -2 }),
-  ];
+  return [makeChild(parent, { sort_order: -1 })];
 }
 
 function makeNonChild<T extends GenericTransactionEntity>(

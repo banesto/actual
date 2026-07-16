@@ -961,13 +961,16 @@ describe('Transactions', () => {
     await waitForAutocomplete();
     await waitForAutocomplete();
 
-    // Splitting starts with two empty splits
+    // Splitting starts with one empty split. Add another explicitly to cover
+    // multi-split entry.
     input = await editNewField(container, 'debit', 1);
     await userEvent.clear(input);
     await userEvent.type(input, '45.00');
     expect(
       container.querySelector('[data-testid="transaction-error"]'),
     ).toBeTruthy();
+
+    await userEvent.click(screen.getByTestId('add-split-button'));
 
     input = await editNewField(container, 'debit', 2);
     await userEvent.clear(input);
