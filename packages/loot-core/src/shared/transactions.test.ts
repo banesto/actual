@@ -222,6 +222,48 @@ describe('Transactions', () => {
     ]);
   });
 
+  test('adding a split transaction can fill the remaining amount and original category', () => {
+    const transactions = [
+      ...makeSplitTransaction(
+        {
+          id: 't1',
+          amount: 2500,
+          category: null,
+          error: splitError(500),
+        },
+        [
+          { id: 't2', amount: 2000, category: 'groceries' },
+          { id: 't3', amount: 0 },
+        ],
+      ),
+    ];
+
+    const { data, diff } = addSplitTransaction(transactions, 't1', 500);
+
+    expect(data.filter(t => t.parent_id === 't1')).toHaveLength(3);
+    expect(data.find(t => t.id === 't1')).toEqual(
+      expect.objectContaining({
+        error: null,
+      }),
+    );
+    expect(diff).toEqual({
+      added: [
+        expect.objectContaining({
+          amount: 500,
+          category: 'groceries',
+          parent_id: 't1',
+        }),
+      ],
+      deleted: [],
+      updated: [
+        {
+          error: null,
+          id: 't1',
+        },
+      ],
+    });
+  });
+
   test('updating a split transaction works', () => {
     const transactions = [
       makeTransaction({ amount: 2001 }),

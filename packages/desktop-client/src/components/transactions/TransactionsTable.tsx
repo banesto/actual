@@ -2087,7 +2087,7 @@ type NewTransactionProps = {
   hideFraction: boolean;
   onAdd: () => void;
   onAddAndClose: () => void;
-  onAddSplit: (id: TransactionEntity['id']) => void;
+  onAddSplit: (id: TransactionEntity['id'], amount?: number) => void;
   onToggleSplit: (id: TransactionEntity['id']) => void;
   onClose: () => void;
   onCreatePayee: (name: string) => Promise<null | PayeeEntity['id']>;
@@ -2239,7 +2239,7 @@ function NewTransaction({
           <TransactionError
             error={error}
             isDeposit={isDeposit}
-            onAddSplit={() => onAddSplit(transactions[0].id)}
+            onAddSplit={() => onAddSplit(transactions[0].id, error.difference)}
             onDistributeRemainder={() =>
               onDistributeRemainder(transactions[0].id)
             }
@@ -2301,7 +2301,7 @@ type TransactionTableInnerProps = {
     field: string,
   ) => Promise<TransactionEntity>;
   onSplit: (id: TransactionEntity['id']) => void;
-  onAddSplit: (id: TransactionEntity['id']) => void;
+  onAddSplit: (id: TransactionEntity['id'], amount?: number) => void;
   onCloseAddTransaction: () => void;
   onAdd: (transactions: TransactionEntity[]) => void;
   onCreatePayee: (name: string) => Promise<null | PayeeEntity['id']>;
@@ -2532,7 +2532,7 @@ function TransactionTableInner({
             <TransactionError
               error={error}
               isDeposit={!!isChildDeposit}
-              onAddSplit={() => props.onAddSplit(trans.id)}
+              onAddSplit={() => props.onAddSplit(trans.id, error.difference)}
               onDistributeRemainder={() =>
                 props.onDistributeRemainder(trans.id)
               }
@@ -2696,7 +2696,10 @@ export type TransactionTableProps = {
     field: string | null,
   ) => Promise<TransactionEntity>;
   onSplit: (id: TransactionEntity['id']) => TransactionEntity['id'];
-  onAddSplit: (id: TransactionEntity['id']) => TransactionEntity['id'];
+  onAddSplit: (
+    id: TransactionEntity['id'],
+    amount?: number,
+  ) => TransactionEntity['id'];
   onCloseAddTransaction: () => void;
   onAdd: (transactions: TransactionEntity[]) => void;
   onCreatePayee: (name: string) => Promise<null | PayeeEntity['id']>;
@@ -3290,7 +3293,7 @@ export const TransactionTable = forwardRef(
     const { onAddSplit: onAddSplitProp } = props;
 
     const onAddSplit = useCallback(
-      (id: TransactionEntity['id']) => {
+      (id: TransactionEntity['id'], amount?: number) => {
         const {
           tableNavigator,
           newNavigator,
@@ -3298,14 +3301,14 @@ export const TransactionTable = forwardRef(
         } = latestState.current;
 
         if (isTemporaryId(id)) {
-          const { data, diff } = addSplitTransaction(newTrans, id);
+          const { data, diff } = addSplitTransaction(newTrans, id, amount);
           setNewTransactions(data);
           newNavigator.onEdit(
             diff.added[0].id,
             latestState.current.newNavigator.focusedField,
           );
         } else {
-          const newId = onAddSplitProp(id);
+          const newId = onAddSplitProp(id, amount);
           tableNavigator.onEdit(
             newId,
             latestState.current.tableNavigator.focusedField,
