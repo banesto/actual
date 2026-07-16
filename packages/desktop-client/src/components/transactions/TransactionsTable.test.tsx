@@ -577,9 +577,14 @@ describe('Transactions', () => {
     fireEvent.blur(input);
     expect(container.querySelector('input')).toBe(null);
 
-    // When reaching the bottom it shouldn't error
+    // Moving down from the last row exits editing.
     input = await editField(container, 'notes', 4);
     await userEvent.type(input, '[Enter]');
+    expect(container.querySelector('input')).toBe(null);
+
+    input = await editField(container, 'notes', 4);
+    await userEvent.keyboard('{Meta>}{Enter}{/Meta}');
+    expect(container.querySelector('input')).toBe(null);
 
     // TODO: fix flakiness and re-enable
     // When reaching the top it shouldn't error

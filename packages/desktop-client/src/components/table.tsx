@@ -1324,7 +1324,11 @@ export function useTableNavigator<T extends TableItem>(
             break;
           }
         } else {
-          flashInput();
+          if (dir > 0) {
+            onEdit(null);
+          } else {
+            flashInput();
+          }
           break;
         }
       }

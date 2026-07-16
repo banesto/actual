@@ -187,6 +187,10 @@ export function BudgetTable(props: BudgetTableProps) {
           break;
         }
       }
+
+      if (dir > 0) {
+        setEditing(null);
+      }
     }
   };
 
