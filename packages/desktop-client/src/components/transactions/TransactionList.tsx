@@ -483,8 +483,12 @@ export function TransactionList({
   );
 
   const onAddSplit = useCallback(
-    (id: TransactionEntity['id']) => {
-      const changes = addSplitTransaction(transactionsLatest.current, id);
+    (id: TransactionEntity['id'], amount?: number) => {
+      const changes = addSplitTransaction(
+        transactionsLatest.current,
+        id,
+        amount,
+      );
       onChange(changes.newTransaction, changes.data);
       void saveDiffAndApply(
         changes.diff,

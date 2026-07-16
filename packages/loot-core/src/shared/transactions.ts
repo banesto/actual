@@ -249,20 +249,24 @@ function replaceTransactions(
 export function addSplitTransaction(
   transactions: readonly TransactionEntity[],
   id: string,
+  amount = 0,
 ) {
   return replaceTransactions(transactions, id, trans => {
     if (!trans.is_parent) {
       return trans;
     }
     const prevSub = last(trans.subtransactions || []);
+    const originalCategory =
+      trans.category ?? trans.subtransactions?.find(t => t.category)?.category;
     trans.subtransactions?.push(
       makeChild(trans, {
-        amount: 0,
+        amount,
+        ...(originalCategory != null ? { category: originalCategory } : {}),
         payee: prevSub?.payee ?? trans.payee,
         sort_order: num(prevSub && prevSub.sort_order) - 1,
       }),
     );
-    return trans;
+    return recalculateSplit(trans);
   });
 }
 
