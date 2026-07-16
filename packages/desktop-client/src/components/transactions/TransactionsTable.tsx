@@ -1177,6 +1177,7 @@ const Transaction = memo(function Transaction({
   const account = accounts && accountId && getAccountsById(accounts)[accountId];
 
   const isChild = transaction.is_child;
+  const parentId = transaction.parent_id;
   const transferAcct =
     isTemporaryId(id) && payee?.transfer_acct
       ? getAccountsById(accounts)[payee.transfer_acct]
@@ -1186,9 +1187,13 @@ const Transaction = memo(function Transaction({
 
   const valueStyle = added
     ? { fontWeight: 600, color: theme.tableTextItemAdded }
-    : null;
+    : isChild
+      ? styles.verySmallText
+      : null;
   const backgroundFocus = focusedField === 'select';
   const amountStyle = hideFraction ? { letterSpacing: -0.5 } : null;
+  const childBackground = theme.tableRowBackgroundHover;
+  const childBackgroundHover = `color-mix(in srgb, ${theme.tableRowBackgroundHover} 92%, ${theme.tableText})`;
 
   const runningBalance = !isTemporaryId(id) ? balance : balance + amount;
 
@@ -1216,7 +1221,6 @@ const Transaction = memo(function Transaction({
 
   // Drag and drop support
   const isChildTransaction = transaction.is_child;
-  const parentId = transaction.parent_id;
   // Disable drag if this is the only transaction on its date (nothing to reorder with)
   // For child transactions, disable if there's only one sibling (nothing to reorder with)
   const isOnlyTransactionOnDate = isChildTransaction
@@ -1349,11 +1353,15 @@ const Transaction = memo(function Transaction({
             ? theme.tableRowBackgroundHighlight
             : backgroundFocus
               ? theme.tableRowBackgroundHover
-              : index % 2 === 0
-                ? theme.tableBackground
-                : theme.tableRowBackgroundAlternate,
+              : isChild
+                ? childBackground
+                : index % 2 === 0
+                  ? theme.tableBackground
+                  : theme.tableRowBackgroundAlternate,
           ':hover': !(backgroundFocus || selected) && {
-            backgroundColor: theme.tableRowBackgroundHover,
+            backgroundColor: isChild
+              ? childBackgroundHover
+              : theme.tableRowBackgroundHover,
           },
           '& .hover-visible': {
             opacity: 0,
@@ -1399,7 +1407,7 @@ const Transaction = memo(function Transaction({
             width={110}
             style={{
               width: 110,
-              backgroundColor: theme.tableRowBackgroundHover,
+              backgroundColor: 'transparent',
               border: 0, // known z-order issue, bottom border for parent transaction hidden
             }}
           />
@@ -1410,7 +1418,7 @@ const Transaction = memo(function Transaction({
             /* Account blank placeholder for Child transaction */
             style={{
               flex: 1,
-              backgroundColor: theme.tableRowBackgroundHover,
+              backgroundColor: 'transparent',
               border: 0,
             }}
           />
