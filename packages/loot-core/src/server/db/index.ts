@@ -710,6 +710,15 @@ export async function getOrphanedPayees() {
   return rows.map(row => row.id);
 }
 
+export async function getPayeeTransactionCounts() {
+  return all<{ id: DbPayee['id']; count: number }>(`
+    SELECT pm.id, COUNT(DISTINCT COALESCE(t.parent_id, t.id)) AS count
+    FROM payee_mapping pm
+      INNER JOIN v_transactions_internal_alive t ON t.payee = pm.targetId
+    GROUP BY pm.id
+  `);
+}
+
 export async function getPayeeByName(name: DbPayee['name']) {
   return first<DbPayee>(
     `SELECT * FROM payees WHERE UNICODE_LOWER(name) = ? AND tombstone = 0`,

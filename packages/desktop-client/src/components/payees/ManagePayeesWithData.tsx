@@ -8,9 +8,11 @@ import type { Diff } from '@actual-app/core/shared/util';
 import type { NewRuleEntity, PayeeEntity } from '@actual-app/core/types/models';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { useNavigate } from '#hooks/useNavigate';
 import { useOrphanedPayees } from '#hooks/useOrphanedPayees';
 import { usePayeeRuleCounts } from '#hooks/usePayeeRuleCounts';
 import { usePayees } from '#hooks/usePayees';
+import { usePayeeTransactionCounts } from '#hooks/usePayeeTransactionCounts';
 import { pushModal } from '#modals/modalsSlice';
 import { payeeQueries } from '#payees';
 import { useDispatch } from '#redux';
@@ -29,12 +31,20 @@ export function ManagePayeesWithData({
   const { data: orphanedPayees = [], refetch: refetchOrphanedPayees } =
     useOrphanedPayees();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { data: ruleCounts = new Map(), refetch: refetchRuleCounts } =
     usePayeeRuleCounts();
+  const {
+    data: transactionCounts = new Map(),
+    refetch: refetchTransactionCounts,
+  } = usePayeeTransactionCounts();
 
   useEffect(() => {
     const unlisten = listen('sync-event', async event => {
       if (event.type === 'applied') {
+        if (event.tables.includes('transactions')) {
+          await refetchTransactionCounts();
+        }
         if (
           event.tables.includes('rules') ||
           event.tables.includes('schedules')
@@ -47,7 +57,7 @@ export function ManagePayeesWithData({
     return () => {
       unlisten();
     };
-  }, [dispatch, refetchRuleCounts]);
+  }, [dispatch, refetchRuleCounts, refetchTransactionCounts]);
 
   useEffect(() => {
     async function onUndo({ tables, messages, meta }: UndoState) {
@@ -107,10 +117,20 @@ export function ManagePayeesWithData({
     dispatch(pushModal({ modal: { name: 'edit-rule', options: { rule } } }));
   }
 
+  function onShowTransactions(id: PayeeEntity['id']) {
+    void navigate('/accounts', {
+      state: {
+        goBack: true,
+        filterConditions: [{ field: 'payee', op: 'is', value: id, type: 'id' }],
+      },
+    });
+  }
+
   return (
     <ManagePayees
       payees={payees}
       ruleCounts={ruleCounts}
+      transactionCounts={transactionCounts}
       orphanedPayees={orphanedPayees}
       initialSelectedIds={initialSelectedIds}
       onBatchChange={async (changes: Diff<PayeeEntity>) => {
@@ -148,6 +168,7 @@ export function ManagePayeesWithData({
       }}
       onViewRules={onViewRules}
       onCreateRule={onCreateRule}
+      onShowTransactions={onShowTransactions}
     />
   );
 }

@@ -46,4 +46,58 @@ describe('payees app', () => {
       expect(counts[completedPayeeId]).toBeUndefined();
     });
   });
+
+  describe('payees-get-transaction-counts', () => {
+    it('counts unique parent transactions for each payee', async () => {
+      const accountId = await db.insertAccount({ name: 'Checking' });
+      const payeeId = await db.insertPayee({ name: 'Groceries' });
+      const secondPayeeId = await db.insertPayee({ name: 'Household' });
+
+      await db.insertTransaction({
+        account: accountId,
+        payee: payeeId,
+        date: '2026-01-01',
+        amount: -100,
+      });
+      await db.insertTransaction({
+        account: accountId,
+        payee: payeeId,
+        date: '2026-01-02',
+        amount: -200,
+      });
+
+      const splitParentId = await db.insertTransaction({
+        account: accountId,
+        date: '2026-01-03',
+        amount: -300,
+        is_parent: true,
+      });
+      await db.insertTransaction({
+        account: accountId,
+        payee: payeeId,
+        amount: -100,
+        is_child: true,
+        parent_id: splitParentId,
+      });
+      await db.insertTransaction({
+        account: accountId,
+        payee: payeeId,
+        amount: -50,
+        is_child: true,
+        parent_id: splitParentId,
+      });
+      await db.insertTransaction({
+        account: accountId,
+        payee: secondPayeeId,
+        amount: -150,
+        is_child: true,
+        parent_id: splitParentId,
+      });
+
+      const counts = await app.handlers['payees-get-transaction-counts']();
+
+      expect(counts[payeeId]).toBe(3);
+      expect(counts[secondPayeeId]).toBe(1);
+    });
+  });
 });
