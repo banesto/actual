@@ -59,6 +59,15 @@ export const payeeQueries = {
       },
       placeholderData: new Map(),
     }),
+  transactionCounts: () =>
+    queryOptions<Map<PayeeEntity['id'], number>>({
+      queryKey: [...payeeQueries.lists(), 'transactionCounts'],
+      queryFn: async () => {
+        const counts = await send('payees-get-transaction-counts');
+        return new Map(Object.entries(counts ?? {}));
+      },
+      placeholderData: new Map(),
+    }),
   listNearby: () =>
     queryOptions<NearbyPayeeEntity[]>({
       queryKey: [...payeeQueries.all(), 'nearby'],

@@ -21,6 +21,7 @@ export type PayeesHandlers = {
   'payees-get': typeof getPayees;
   'payees-get-orphaned': typeof getOrphanedPayees;
   'payees-get-rule-counts': typeof getPayeeRuleCounts;
+  'payees-get-transaction-counts': typeof getPayeeTransactionCounts;
   'payees-merge': typeof mergePayees;
   'payees-batch-change': typeof batchChangePayees;
   'payees-check-orphaned': typeof checkOrphanedPayees;
@@ -37,6 +38,7 @@ app.method('common-payees-get', getCommonPayees);
 app.method('payees-get', getPayees);
 app.method('payees-get-orphaned', getOrphanedPayees);
 app.method('payees-get-rule-counts', getPayeeRuleCounts);
+app.method('payees-get-transaction-counts', getPayeeTransactionCounts);
 app.method(
   'payees-merge',
   mutator(
@@ -88,6 +90,11 @@ async function getPayeeRuleCounts() {
   });
 
   return payeeCounts;
+}
+
+async function getPayeeTransactionCounts() {
+  const rows = await db.getPayeeTransactionCounts();
+  return Object.fromEntries(rows.map(({ id, count }) => [id, count]));
 }
 
 async function mergePayees({

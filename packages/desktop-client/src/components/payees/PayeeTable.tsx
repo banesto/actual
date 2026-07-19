@@ -24,9 +24,14 @@ type PayeeWithId = PayeeEntity & Required<Pick<PayeeEntity, 'id'>>;
 type PayeeTableProps = {
   payees: PayeeWithId[];
   ruleCounts: Map<PayeeWithId['id'], number>;
+  transactionCounts: Map<PayeeWithId['id'], number>;
 } & Pick<
   ComponentProps<typeof PayeeTableRow>,
-  'onUpdate' | 'onDelete' | 'onViewRules' | 'onCreateRule'
+  | 'onUpdate'
+  | 'onDelete'
+  | 'onViewRules'
+  | 'onCreateRule'
+  | 'onShowTransactions'
 >;
 
 export const PayeeTable = forwardRef<
@@ -34,7 +39,16 @@ export const PayeeTable = forwardRef<
   PayeeTableProps
 >(
   (
-    { payees, ruleCounts, onUpdate, onDelete, onViewRules, onCreateRule },
+    {
+      payees,
+      ruleCounts,
+      transactionCounts,
+      onUpdate,
+      onDelete,
+      onViewRules,
+      onCreateRule,
+      onShowTransactions,
+    },
     ref,
   ) => {
     const [hovered, setHovered] = useState(null);
@@ -68,13 +82,13 @@ export const PayeeTable = forwardRef<
           ref={ref}
           items={payees}
           backgroundColor={theme.tableBackground}
-          renderItem={({ item, editing, focusedField, onEdit }) => {
+          renderItem={({ item, focusedField, onEdit }) => {
             return (
               <PayeeTableRow
                 payee={item}
                 ruleCount={ruleCounts.get(item.id) || 0}
+                transactionCount={transactionCounts.get(item.id) || 0}
                 selected={selectedItems.has(item.id)}
-                editing={editing}
                 focusedField={focusedField}
                 hovered={hovered === item.id}
                 onHover={onHover}
@@ -83,6 +97,7 @@ export const PayeeTable = forwardRef<
                 onDelete={onDelete}
                 onViewRules={onViewRules}
                 onCreateRule={onCreateRule}
+                onShowTransactions={onShowTransactions}
               />
             );
           }}

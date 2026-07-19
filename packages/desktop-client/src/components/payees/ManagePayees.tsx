@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
 import { SvgExpandArrow, SvgSubtract } from '@actual-app/components/icons/v0';
+import { SvgArrowDown, SvgArrowUp } from '@actual-app/components/icons/v1';
 import { Popover } from '@actual-app/components/popover';
 import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
@@ -30,11 +31,33 @@ import { PayeeTable } from './PayeeTable';
 
 const getPayeesById = memoizeOne((payees: PayeeEntity[]) => groupById(payees));
 
-function PayeeTableHeader() {
-  const { t } = useTranslation();
+type SortField = 'name' | 'transaction-count';
+type SortDirection = 'asc' | 'desc';
 
+type PayeeTableHeaderProps = {
+  sortField: SortField;
+  sortDirection: SortDirection;
+  onSort: (field: SortField) => void;
+};
+
+function PayeeTableHeader({
+  sortField,
+  sortDirection,
+  onSort,
+}: PayeeTableHeaderProps) {
   const dispatchSelected = useSelectedDispatch();
   const selectedItems = useSelectedItems();
+
+  function sortIcon(field: SortField) {
+    if (sortField !== field) {
+      return null;
+    }
+    return sortDirection === 'asc' ? (
+      <SvgArrowDown width={10} height={10} style={{ marginLeft: 5 }} />
+    ) : (
+      <SvgArrowUp width={10} height={10} style={{ marginLeft: 5 }} />
+    );
+  }
 
   return (
     <View>
@@ -48,7 +71,19 @@ function PayeeTableHeader() {
             dispatchSelected({ type: 'select-all', isRangeSelect: e.shiftKey })
           }
         />
-        <Cell value={t('Name')} width="flex" />
+        <Cell width="flex" plain style={{ alignItems: 'flex-start' }}>
+          <Button variant="bare" onPress={() => onSort('name')}>
+            <Trans>Name</Trans>
+            {sortIcon('name')}
+          </Button>
+        </Cell>
+        <Cell width={160} plain style={{ alignItems: 'flex-start' }}>
+          <Button variant="bare" onPress={() => onSort('transaction-count')}>
+            <Trans>Transaction count</Trans>
+            {sortIcon('transaction-count')}
+          </Button>
+        </Cell>
+        <Cell value="" width={320} />
       </TableHeader>
     </View>
   );
@@ -57,28 +92,34 @@ function PayeeTableHeader() {
 type ManagePayeesProps = {
   payees: PayeeEntity[];
   ruleCounts: ComponentProps<typeof PayeeTable>['ruleCounts'];
+  transactionCounts: ComponentProps<typeof PayeeTable>['transactionCounts'];
   orphanedPayees: Array<Pick<PayeeEntity, 'id'>>;
   initialSelectedIds: string[];
   onBatchChange: (diff: Diff<PayeeEntity>) => void;
   onViewRules: ComponentProps<typeof PayeeTable>['onViewRules'];
   onCreateRule: ComponentProps<typeof PayeeTable>['onCreateRule'];
+  onShowTransactions: ComponentProps<typeof PayeeTable>['onShowTransactions'];
   onMerge: (ids: string[]) => Promise<void>;
 };
 
 export const ManagePayees = ({
   payees,
   ruleCounts,
+  transactionCounts,
   orphanedPayees,
   initialSelectedIds,
   onBatchChange,
   onViewRules,
   onCreateRule,
+  onShowTransactions,
   ...props
 }: ManagePayeesProps) => {
   const [filter, setFilter] = useState('');
   const table = useRef(null);
   const triggerRef = useRef(null);
   const [orphanedOnly, setOrphanedOnly] = useState(false);
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const { t } = useTranslation();
   const dispatch = useDispatch();
 
@@ -94,8 +135,34 @@ export const ManagePayees = ({
         orphanedPayees.map(o => o.id).includes(p.id),
       );
     }
-    return filtered;
-  }, [payees, filter, orphanedOnly, orphanedPayees]);
+    return [...filtered].sort((a, b) => {
+      const comparison =
+        sortField === 'name'
+          ? a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+          : (transactionCounts.get(a.id) ?? 0) -
+            (transactionCounts.get(b.id) ?? 0);
+      const directedComparison =
+        sortDirection === 'asc' ? comparison : -comparison;
+      return directedComparison || a.name.localeCompare(b.name);
+    });
+  }, [
+    payees,
+    filter,
+    orphanedOnly,
+    orphanedPayees,
+    sortField,
+    sortDirection,
+    transactionCounts,
+  ]);
+
+  function onSort(field: SortField) {
+    if (field === sortField) {
+      setSortDirection(direction => (direction === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  }
 
   const selected = useSelected('payees', filteredPayees, initialSelectedIds);
 
@@ -289,7 +356,11 @@ export const ManagePayees = ({
 
       <SelectedProvider instance={selected} fetchAllIds={getSelectableIds}>
         <View style={styles.tableContainer}>
-          <PayeeTableHeader />
+          <PayeeTableHeader
+            sortField={sortField}
+            sortDirection={sortDirection}
+            onSort={onSort}
+          />
           {filteredPayees.length === 0 ? (
             <View
               style={{
@@ -307,9 +378,11 @@ export const ManagePayees = ({
               ref={table}
               payees={filteredPayees}
               ruleCounts={ruleCounts}
+              transactionCounts={transactionCounts}
               onUpdate={onUpdate}
               onViewRules={onViewRules}
               onCreateRule={onCreateRule}
+              onShowTransactions={onShowTransactions}
               onDelete={ids => onDelete(ids.map(id => ({ id })))}
             />
           )}
